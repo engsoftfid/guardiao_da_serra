@@ -1,0 +1,8 @@
+{
+  "name": "Guardião da Serra",
+  "description": "Um painel de monitoramento inteligente para metalúrgicas na Serra Gaúcha, utilizando IA Gemini para detecção visual de defeitos e insights operacionais.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
