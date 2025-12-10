@@ -1,8 +1,8 @@
 import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
 
-// Função auxiliar para obter a API Key de diferentes ambientes (Vite ou Node)
+// Função auxiliar para obter a API Key de diferentes ambientes
 const getApiKey = () => {
-  // @ts-ignore - Ignora erro de tipo se import.meta não estiver definido no ambiente de teste
+  // @ts-ignore
   if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_KEY) {
     // @ts-ignore
     return import.meta.env.VITE_API_KEY;
@@ -11,7 +11,8 @@ const getApiKey = () => {
 };
 
 const apiKey = getApiKey();
-const ai = new GoogleGenAI({ apiKey: apiKey });
+// Só inicializa o cliente se houver chave, senão entra em modo Mock
+const ai = apiKey ? new GoogleGenAI({ apiKey: apiKey }) : null;
 
 const MODEL_TEXT = 'gemini-2.5-flash';
 const MODEL_VISION = 'gemini-2.5-flash'; 
@@ -23,11 +24,14 @@ export const sendChatMessage = async (
   message: string, 
   history: { role: 'user' | 'model', text: string }[]
 ): Promise<string> => {
-  try {
-    if (!apiKey) {
-        return "Erro de Configuração: Chave de API (VITE_API_KEY) não encontrada. Configure as variáveis de ambiente na Vercel.";
-    }
+  // --- MODO DEMONSTRAÇÃO (SEM CHAVE) ---
+  if (!ai) {
+    console.warn("API Key não detectada. Respondendo em Modo Demo.");
+    await new Promise(resolve => setTimeout(resolve, 1000)); // Simula delay de rede
+    return "🛠️ [MODO DEMO] O sistema está operando em modo de demonstração visual. Para respostas reais de IA, configure a variável VITE_API_KEY no Vercel.\n\nSimulação: Os fornos da Zona B reportam temperatura estável de 1420°C e a esteira 4 opera com 98% de eficiência.";
+  }
 
+  try {
     const contextPrompt = history.map(h => `${h.role === 'user' ? 'Operador' : 'IA'}: ${h.text}`).join('\n');
     const fullPrompt = `
       Você é o "Guardião da Serra", um assistente de IA especializado para gerentes de metalúrgicas na região de Caxias do Sul (Serra Gaúcha).
@@ -57,11 +61,14 @@ export const sendChatMessage = async (
  * Analisa uma imagem (base64) para defeitos metalúrgicos.
  */
 export const analyzeFrame = async (base64Image: string, prompt: string): Promise<string> => {
-  try {
-    if (!apiKey) {
-        throw new Error("Chave de API ausente");
-    }
+  // --- MODO DEMONSTRAÇÃO (SEM CHAVE) ---
+  if (!ai) {
+    console.warn("API Key não detectada. Analisando em Modo Demo.");
+    await new Promise(resolve => setTimeout(resolve, 1500)); // Simula delay de processamento
+    return "✅ [MODO DEMO - ANÁLISE SIMULADA]\n\nNenhuma anomalia crítica detectada visualmente.\n\n- Estrutura: Íntegra\n- Temperatura Superficial: Aparentemente normal\n- Segurança: Sem obstruções visíveis na zona de operação.\n\n(Configure a API Key para análise real)";
+  }
 
+  try {
     const cleanBase64 = base64Image.replace(/^data:image\/(png|jpeg|jpg|webp);base64,/, '');
 
     const response: GenerateContentResponse = await ai.models.generateContent({
